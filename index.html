@@ -147,6 +147,8 @@
   .slot{flex:1;border-radius:12px;padding:16px 6px 6px;background:rgba(40,44,90,.7);border:2px solid rgba(140,150,255,.3);cursor:pointer;text-align:center;font-weight:800;font-size:13px;position:relative}
   .slot.on{border-color:#ffc83a;box-shadow:0 0 14px rgba(255,200,60,.5)}
   .slot small{position:absolute;top:4px;left:8px;opacity:.7;font-size:10px;letter-spacing:1px}
+  .wcard small{display:block;opacity:.7;font-size:10px;font-weight:700}
+  .wcard .price{display:block;margin-top:3px;color:#ffd23f;font-size:12px}
   .slot svg,.wcard svg{display:block;margin:2px auto}
   #wsearch{width:100%;padding:9px 12px;border-radius:10px;border:2px solid rgba(140,150,255,.35);background:rgba(8,10,30,.7);color:#fff;font:inherit;font-size:14px;margin-bottom:8px;outline:none;user-select:text;-webkit-user-select:text}
   #wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
@@ -198,7 +200,7 @@
   <div id="ladder" class="glass"><h4>RANK LADDER</h4><div id="ladderRows"></div></div>
   <div id="lhelp">Pick a mode and press QUEUE (keys 1–5, Enter). Play Ranked to climb the ladder!</div>
   <div id="panel" class="glass">
-    <div id="tabs"><div class="tab on" data-t="play">PLAY</div><div class="tab" data-t="loadout">LOADOUT</div></div>
+    <div id="tabs"><div class="tab on" data-t="play">PLAY</div><div class="tab" data-t="loadout">LOADOUT</div><div class="tab" data-t="skins">SKINS</div><div id="skcoins" style="margin-left:auto;font-weight:900;font-size:16px;align-self:center;color:#ffd23f"></div></div>
     <div id="pgPlay">
       <div id="tiles">
         <div id="feat" class="tile"></div>
@@ -210,6 +212,10 @@
         <button id="queueBtn">QUEUE</button>
       </div>
       <div id="qstat"></div>
+    </div>
+    <div id="pgSkins" style="display:none">
+      <div id="sgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px"></div>
+      <div id="smsg" style="text-align:center;font-weight:800;min-height:20px;margin-top:10px;color:#ffd23f"></div>
     </div>
     <div id="pgLoad" style="display:none">
       <div id="slots3"></div>
@@ -244,7 +250,7 @@ const rand = (a,b) => a + Math.random()*(b-a);
 const ARENA = 30;
 
 /* ---------- persistent profile ---------- */
-const profile = {rp:0, coins:0, wins:0, ranked:true, mode:1, diff:0, sens:1, loadout:['ar','sniper','shotgun'], customTiers:{}, xp:0};
+const profile = {rp:0, coins:0, wins:0, ranked:true, mode:1, diff:0, sens:1, loadout:['ar','sniper','shotgun'], customTiers:{}, xp:0, ownedSkins:[], skins:{}};
 try{ Object.assign(profile, JSON.parse(localStorage.getItem('blockduel_profile')||'{}')); }catch(e){}
 (function fixProfile(){ if(!Array.isArray(profile.loadout)||profile.loadout.length!==3) profile.loadout=['ar','sniper','shotgun']; profile.mode=clamp(+profile.mode||1,1,5); })();
 function saveProfile(){ try{ localStorage.setItem('blockduel_profile',JSON.stringify(profile)); }catch(e){} }
@@ -625,8 +631,21 @@ function buildSMG(){ // Uzi
   hands(g,-.34,.18);
   return finish(g,-.9,1,new THREE.Vector3(.07,.05,-.05));
 }
-function buildAR(){
+function buildAR(pal){
   const g=new THREE.Group(); const SLOT=0x14151f, LIGHT=0xffb84a;
+  if(pal&&pal.ak){
+    const BLK=0x14151f, BLUE=0x8fa3c8, WD=0xb5703a;
+    g.add(bx(.11,.15,.5,BLK)); g.add(bx(.115,.055,.48,BLUE,0,.1,0));
+    g.add(bx(.118,.11,.3,WD,0,-.015,-.42)); g.add(bx(.1,.05,.3,BLUE,0,.07,-.42));
+    g.add(cyl(.028,.55,0x1a1b24,0,.02,-.84,10,{metalness:.5}));
+    g.add(bx(.05,.05,.1,SLOT,0,.07,-1.0)); g.add(bx(.03,.09,.03,SLOT,0,.12,-1.05));
+    g.add(bx(.04,.045,.07,SLOT,0,.15,.12));
+    g.add(rot(bx(.075,.2,.11,BLK,0,-.18,-.08),.18)); g.add(rot(bx(.075,.2,.11,BLK,0,-.35,-.16),.45)); g.add(rot(bx(.075,.14,.11,BLK,0,-.47,-.26),.75));
+    g.add(rot(bx(.065,.17,.085,WD,0,-.15,.2),.3));
+    g.add(bx(.1,.16,.34,WD,0,-.02,.46)); g.add(bx(.105,.18,.04,BLK,0,-.02,.64));
+    hands(g,-.42,.2);
+    return finish(g,-1.12,1.1,new THREE.Vector3(.07,.05,0));
+  }
   g.add(bx(.12,.17,.52,ORANGE));
   g.add(bx(.125,.035,.5,LIGHT,0,.1,0));
   [-.065,.065].forEach(x=>{ g.add(bx(.012,.035,.2,SLOT,x,.04,.02)); g.add(bx(.012,.03,.12,SLOT,x,-.035,.09)); g.add(bx(.012,.03,.1,SLOT,x,-.035,-.12)); });
@@ -659,24 +678,33 @@ function buildBurst(){
   hands(g,-.36,.2);
   return finish(g,-1.0,1,new THREE.Vector3(.07,.05,0));
 }
-function buildSniper(){
-  const g=new THREE.Group(); const SL=0x2a2d22, BAR=0x4a4c56;
-  g.add(bx(.1,.14,.62,GREEN,0,0,.05));
-  g.add(bx(.012,.05,.22,SL,.056,0,.02)); g.add(bx(.012,.05,.22,SL,-.056,0,.02));
-  g.add(bx(.105,.05,.32,DARK,0,.095,-.02));
-  g.add(cyl(.046,1.1,BAR,0,.03,-.85,8,{metalness:.5}));
-  g.add(cyl(.075,.3,0x3a3b44,0,.03,-1.45,8,{metalness:.5}));
-  g.add(cyl(.083,.04,0x25262e,0,.03,-1.6,8));
-  g.add(bx(.1,.22,.28,GREEN,0,-.05,.45)); g.add(bx(.09,.1,.14,DARK,0,-.17,.54));
-  g.add(rot(bx(.07,.17,.08,DARK,0,-.15,.16),.3));
-  g.add(cyl(.05,.46,DARK,0,.19,-.02,14));
-  g.add(cyl(.068,.12,0x3a3b44,0,.19,-.3,14)); g.add(cyl(.058,.1,0x3a3b44,0,.19,.2,14));
-  const lens=new THREE.Mesh(new THREE.CircleGeometry(.056,18),new THREE.MeshBasicMaterial({color:0x4fb8ff}));
+function buildSniper(pal){
+  const g=new THREE.Group();
+  const gold=pal&&pal.gold;
+  const C=gold?{body:0xffd21a,dark:0xe0aa00,bar:0xffd21a,muz:0xf0bd00,muz2:0xd9a200,scope:0xe6b800,steel:0xffe14a,slot:0xb88a00}
+              :{body:GREEN,dark:DARK,bar:0x4a4c56,muz:0x3a3b44,muz2:0x25262e,scope:DARK,steel:STEEL,slot:0x2a2d22};
+  const o=gold?{metalness:.55,roughness:.28}:undefined;
+  g.add(bx(.1,.14,.62,C.body,0,0,.05,o));
+  g.add(bx(.012,.05,.22,C.slot,.056,0,.02,o)); g.add(bx(.012,.05,.22,C.slot,-.056,0,.02,o));
+  g.add(bx(.105,.05,.32,C.dark,0,.095,-.02,o));
+  g.add(cyl(.046,1.1,C.bar,0,.03,-.85,8,gold?o:{metalness:.5}));
+  g.add(cyl(.075,.3,C.muz,0,.03,-1.45,8,gold?o:{metalness:.5}));
+  g.add(cyl(.083,.04,C.muz2,0,.03,-1.6,8,gold?o:undefined));
+  g.add(bx(.1,.22,.28,C.body,0,-.05,.45,o)); g.add(bx(.09,.1,.14,C.dark,0,-.17,.54,o));
+  g.add(rot(bx(.07,.17,.08,C.dark,0,-.15,.16,o),.3));
+  g.add(cyl(.05,.46,C.scope,0,.19,-.02,14,o));
+  g.add(cyl(.068,.12,C.muz,0,.19,-.3,14,o)); g.add(cyl(.058,.1,C.muz,0,.19,.2,14,o));
+  const lens=new THREE.Mesh(new THREE.CircleGeometry(.056,18),new THREE.MeshBasicMaterial({color:gold?0x1a1a1a:0x4fb8ff}));
   lens.position.set(0,.19,-.362); lens.rotation.y=Math.PI; g.add(lens);
-  const glint=new THREE.Mesh(new THREE.CircleGeometry(.018,10),new THREE.MeshBasicMaterial({color:0xffffff}));
-  glint.position.set(.02,.205,-.363); glint.rotation.y=Math.PI; g.add(glint);
-  g.add(bx(.04,.06,.04,DARK,0,.13,-.12)); g.add(bx(.04,.06,.04,DARK,0,.13,.1));
-  g.add(bx(.03,.03,.1,STEEL,.07,.04,.14)); const knob=new THREE.Mesh(new THREE.SphereGeometry(.03,10,8),mat(STEEL)); knob.position.set(.09,.04,.2); g.add(knob);
+  if(!gold){ const glint=new THREE.Mesh(new THREE.CircleGeometry(.018,10),new THREE.MeshBasicMaterial({color:0xffffff})); glint.position.set(.02,.205,-.363); glint.rotation.y=Math.PI; g.add(glint); }
+  g.add(bx(.04,.06,.04,C.dark,0,.13,-.12,o)); g.add(bx(.04,.06,.04,C.dark,0,.13,.1,o));
+  g.add(bx(.03,.03,.1,C.steel,.07,.04,.14,o)); const knob=new THREE.Mesh(new THREE.SphereGeometry(.03,10,8),mat(C.steel,o)); knob.position.set(.09,.04,.2); g.add(knob);
+  if(gold){
+    // key bow under the muzzle + keyhole on the scope eyepiece
+    g.add(bx(.2,.2,.04,C.body,0,-.27,-1.05,o)); g.add(bx(.04,.1,.04,C.dark,-.05,-.41,-1.05,o)); g.add(bx(.04,.07,.04,C.dark,.05,-.39,-1.05,o));
+    const kh=new THREE.Mesh(new THREE.CircleGeometry(.03,14),new THREE.MeshBasicMaterial({color:0x111111})); kh.position.set(0,.2,.255); g.add(kh);
+    const ks=new THREE.Mesh(new THREE.PlaneGeometry(.014,.04),new THREE.MeshBasicMaterial({color:0x111111})); ks.position.set(0,.17,.255); g.add(ks);
+  }
   hands(g,-.2,.22);
   return finish(g,-1.7,1.6,new THREE.Vector3(.09,.04,.1));
 }
@@ -754,13 +782,22 @@ function icon(id,w=80){
   return `<svg viewBox="0 0 100 52" width="${w}" height="${Math.round(w*.52)}">${sh}${extra}</svg>`;
 }
 
+ICON_SHAPES.sniper_gold=[[24,24,40,9,'#ffd21a'],[64,26,32,4,'#ffd21a'],[34,15,24,8,'#e6b800'],[44,12,4,3,'#1a1a1a'],[2,22,24,13,'#ffd21a'],[34,33,7,12,'#e0aa00'],[70,32,14,14,'#ffd21a'],[73,44,3,6,'#e0aa00'],[79,44,3,5,'#e0aa00']];
+ICON_SHAPES.ar_ak=[[14,22,56,11,'#14151f'],[14,18,56,5,'#8fa3c8'],[70,25,26,5,'#2b2f3f'],[50,24,22,11,'#b5703a'],[36,33,8,18,'#14151f'],[24,33,8,13,'#b5703a'],[2,21,14,13,'#b5703a'],[88,17,3,8,'#14151f']];
+const SKINS={
+  gold_sniper:{name:'Golden Key Sniper',weapon:'sniper',price:1000,icon:'sniper_gold',pal:{gold:true}},
+  wood_rifle:{name:'Classic Wood Rifle',weapon:'ar',price:900,icon:'ar_ak',pal:{ak:true}},
+};
+function equippedSkin(wid){ const sid=profile.skins&&profile.skins[wid]; return sid&&profile.ownedSkins.includes(sid)?SKINS[sid]:null; }
+const skinIcon=id=>{ const k=equippedSkin(id); return k?k.icon:id; };
+
 let WEAPONS=[];
 function applyLoadout(){
   WEAPONS.forEach(w=>camera.remove(w.model));
   WEAPONS=profile.loadout.map(id=>{
     const d=DEFS[id]; const w=Object.assign({id,aimPos:[0,-.16,-.38]},d);
     w.ammo=w.mag||0; w.cool=0; w.flashT=0; w.burstLeft=0; w.rlStage=0;
-    w.model=d.build(); w.model.visible=false; camera.add(w.model); return w;
+    w.model=d.build(equippedSkin(id)?equippedSkin(id).pal:null); w.model.visible=false; camera.add(w.model); return w;
   });
   cur=0;
 }
@@ -1272,11 +1309,11 @@ $('queueBtn').addEventListener('click',()=>{
 /* loadout */
 let slotSel=0;
 function renderLoadout(){
-  $('slots3').innerHTML=profile.loadout.map((id,i)=>`<div class="slot ${i===slotSel?'on':''}" data-i="${i}"><small>SLOT ${i+1}</small>${icon(id,90)}<span>${DEFS[id].name}</span></div>`).join('');
+  $('slots3').innerHTML=profile.loadout.map((id,i)=>`<div class="slot ${i===slotSel?'on':''}" data-i="${i}"><small>SLOT ${i+1}</small>${icon(skinIcon(id),90)}<span>${DEFS[id].name}</span></div>`).join('');
   const f=$('wsearch').value.trim().toLowerCase();
   $('wgrid').innerHTML=WEAPON_ORDER.filter(id=>!f||(DEFS[id].name+' '+DEFS[id].tip).toLowerCase().includes(f)).map(id=>{
     const si=profile.loadout.indexOf(id);
-    return `<div class="wcard ${si>=0?'eq':''}" data-id="${id}">${si>=0?`<em>${si+1}</em>`:''}${icon(id,90)}<span>${DEFS[id].name}</span></div>`;
+    return `<div class="wcard ${si>=0?'eq':''}" data-id="${id}">${si>=0?`<em>${si+1}</em>`:''}${icon(skinIcon(id),90)}<span>${DEFS[id].name}</span></div>`;
   }).join('');
 }
 function equip(id){
@@ -1291,11 +1328,31 @@ $('pgLoad').addEventListener('click',e=>{
 });
 $('wsearch').addEventListener('input',renderLoadout);
 $('sens').addEventListener('input',e=>{ profile.sens=+e.target.value; $('sensV').textContent=profile.sens.toFixed(2); saveProfile(); });
+/* skins shop */
+function renderSkins(){
+  $('skcoins').textContent='🪙 '+profile.coins.toLocaleString();
+  $('sgrid').innerHTML=Object.entries(SKINS).map(([id,k])=>{
+    const owned=profile.ownedSkins.includes(id), on=owned&&profile.skins[k.weapon]===id;
+    return `<div class="wcard ${on?'eq':''}" data-s="${id}">${on?'<em>EQUIPPED</em>':''}${icon(k.icon,120)}<span>${k.name}</span><small>${DEFS[k.weapon].name} skin · cosmetic</small><b class="price">${owned?(on?'Click to unequip':'OWNED · click to equip'):'🪙 '+k.price.toLocaleString()}</b></div>`;
+  }).join('');
+}
+$('sgrid').addEventListener('click',e=>{
+  const c=e.target.closest('.wcard'); if(!c) return;
+  const id=c.dataset.s, k=SKINS[id], m=$('smsg');
+  if(profile.ownedSkins.includes(id)){
+    const on=profile.skins[k.weapon]===id; profile.skins[k.weapon]=on?null:id;
+    m.textContent=on?'Skin unequipped.':`Equipped ${k.name}.`; sfx.ui();
+  } else if(profile.coins>=k.price){
+    profile.coins-=k.price; profile.ownedSkins.push(id); profile.skins[k.weapon]=id;
+    m.textContent=`Purchased ${k.name}!`; sfx.found();
+  } else { m.textContent=`Not enough coins — you need ${(k.price-profile.coins).toLocaleString()} more.`; sfx.hurt(); }
+  saveProfile(); renderRank(); renderSkins();
+});
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
-  $('pgPlay').style.display=t.dataset.t==='play'?'block':'none';
-  $('pgLoad').style.display=t.dataset.t==='loadout'?'block':'none';
-  sfx.ui(); if(t.dataset.t==='loadout') renderLoadout();
+  const pages={play:'pgPlay',loadout:'pgLoad',skins:'pgSkins'};
+  Object.entries(pages).forEach(([k,id])=>{ $(id).style.display=t.dataset.t===k?'block':'none'; });
+  sfx.ui(); if(t.dataset.t==='loadout') renderLoadout(); if(t.dataset.t==='skins'){ $('smsg').textContent=''; renderSkins(); }
 }));
 
 /* ================= ADMIN PANEL (single-player cheats, password gated) ================= */
@@ -1338,6 +1395,7 @@ const ACTIONS={
   coins(){ profile.coins+=10000; saveProfile(); renderRank(); },
   setrank(){ profile.rp=Math.max(0,+$('arank').value*100); rankDone(); },
   legend(){ profile.rp=700; rankDone(); },
+  skins(){ profile.ownedSkins=Object.keys(SKINS); saveProfile(); },
   setlevel(){ profile.xp=xpForLevel(Math.max(1,Math.floor(+$('alv').value||1))); rankDone(); },
   resetrank(){ profile.rp=0; rankDone(); },
   setrp(){ profile.rp=Math.max(0,Math.floor(+$('arp').value||0)); rankDone(); },
@@ -1365,7 +1423,7 @@ function renderAdmin(){
   <div class="arow"><button class="abtn alt" data-a="tpSpawn">Spawn</button><button class="abtn alt" data-a="tpCenter">Center top</button><button class="abtn alt" data-a="tpEnemy">Enemy side</button><button class="abtn alt" data-a="tpNearest">Nearest enemy</button></div>
   <div class="arow" style="margin-top:8px">X <input type="number" id="atx" value="0" style="width:70px"> Y <input type="number" id="aty" value="0" style="width:70px"> Z <input type="number" id="atz" value="0" style="width:70px"><button class="abtn" data-a="tpXZ">GO</button></div>
   <h5>ACTIONS</h5>
-  <div class="arow"><button class="abtn" data-a="heal">Heal</button><button class="abtn" data-a="killall">Kill all enemies</button><button class="abtn" data-a="bring">Bring enemies</button><button class="abtn" data-a="coins">+10,000 coins</button></div>
+  <div class="arow"><button class="abtn" data-a="heal">Heal</button><button class="abtn" data-a="killall">Kill all enemies</button><button class="abtn" data-a="bring">Bring enemies</button><button class="abtn" data-a="coins">+10,000 coins</button><button class="abtn" data-a="skins">Unlock all skins</button></div>
   <div class="arow" style="margin-top:8px"><button class="abtn alt" data-a="reset">Turn off all cheats</button></div>
   <h5>RANK</h5>
   <div class="arow">Current: <b style="color:${TIERS[tierOf(profile.rp)].c}">${TIERS[tierOf(profile.rp)].n}</b> · ${profile.rp} RP</div>
