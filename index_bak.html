@@ -10,11 +10,22 @@
   canvas{display:block;width:100%;height:100%}
   .hud{position:fixed;pointer-events:none;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45)}
   body.lobby .gh{display:none!important}
-  #score{top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;font-weight:900;font-size:30px}
-  #score .pill{background:rgba(25,30,70,.72);padding:6px 20px;border-radius:14px;min-width:70px;text-align:center}
-  #score .you{border-bottom:4px solid #4cc2ff}
-  #score .foe{border-bottom:4px solid #ff4b4b}
-  #score small{font-size:13px;display:block;opacity:.8;letter-spacing:1px}
+  #score{top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;gap:10px}
+  .scard{position:relative;width:196px;height:60px;border-radius:12px;display:flex;align-items:center;padding:0 14px;gap:10px;font-weight:900;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+  .scard.you{background:linear-gradient(180deg,#ffd84a,#e0a100)}
+  .scard.foe{background:linear-gradient(180deg,#8f63ff,#4a2bb8);flex-direction:row-reverse}
+  .scard .av{width:44px;height:44px;flex:none}
+  .scard .num{font-size:44px;flex:1;line-height:1;-webkit-text-stroke:2px rgba(0,0,0,.28)}
+  .scard.you .num{text-align:right}.scard.foe .num{text-align:left}
+  .scard .bd{position:absolute;bottom:-14px}
+  .scard.you .bd{left:-10px}.scard.foe .bd{right:-10px}
+  .scard .hp{position:absolute;top:-7px;left:10px;right:10px;height:7px;border-radius:5px;background:rgba(0,0,0,.45);overflow:hidden}
+  .scard .hp i{display:block;height:100%;width:100%;background:#6dff8a;transition:width .15s}
+  .scard.foe .hp i{background:#ff6b6b}
+  .tmr{min-width:112px;background:rgba(28,28,34,.88);border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:32px;font-weight:900;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+  .tmr svg{width:20px;height:26px}
+  #sub{position:absolute;top:70px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:800;opacity:.85;white-space:nowrap;letter-spacing:1px}
+  .lvb{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:38px;padding:0 6px;border-radius:50%;background:linear-gradient(#5ad7ff,#1d63d6);border:3px solid #fff;font-size:12px;font-weight:900;box-shadow:0 3px 4px rgba(0,0,0,.4)}
   #coins{top:14px;left:14px;display:flex;align-items:center;gap:8px;background:rgba(25,30,70,.72);padding:6px 14px 6px 8px;border-radius:14px;font-weight:900;font-size:22px}
   .ball{width:28px;height:28px;border-radius:50%;background:conic-gradient(#ff4b6e 0 25%,#ffd23f 0 50%,#4cc2ff 0 75%,#fff 0);border:2px solid #fff;box-shadow:0 2px 0 rgba(0,0,0,.3)}
   #team{top:62px;left:14px;font-weight:800;font-size:13px;min-width:150px}
@@ -83,7 +94,7 @@
   #overlay .card{max-width:560px;padding:30px 36px}
   #overlay h1{font-size:60px;letter-spacing:2px;text-shadow:0 5px 0 #2a2f8f,0 10px 20px rgba(0,0,0,.4)}
   #overlay p{opacity:.92;margin:10px 0}
-  #ovRank{display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0;font-weight:900;font-size:20px}
+  #ovRank{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px;margin:14px 0;font-weight:900;font-size:20px}
   button{font:inherit;font-weight:900;font-size:24px;padding:12px 40px;border:0;border-radius:16px;background:#ffd23f;color:#3a2a00;cursor:pointer;box-shadow:0 6px 0 #c99a00;margin:8px 6px 0}
   button.alt{background:#5b64d8;color:#fff;box-shadow:0 6px 0 #343b9c}
   button:hover{transform:translateY(-2px)}
@@ -153,9 +164,10 @@
 <div id="scope" class="hud gh"></div>
 <div id="vign" class="hud gh"></div>
 <div id="score" class="hud gh">
-  <div class="pill you"><small>YOUR TEAM</small><span id="sYou">0</span></div>
-  <div style="font-size:16px;text-align:center"><div id="roundLbl">ROUND 1</div><div id="firstTo" style="opacity:.7;font-size:12px">FIRST TO 5</div></div>
-  <div class="pill foe"><small>ENEMY</small><span id="sFoe">0</span></div>
+  <div class="scard you"><div class="hp"><i id="hpYou"></i></div><div class="av" id="avYou"></div><div class="num" id="sYou">0</div><div class="bd" id="bdYou"></div></div>
+  <div class="tmr"><svg viewBox="0 0 20 26"><path d="M2 1h16v3c0 5-4 7-6 9 2 2 6 4 6 9v3H2v-3c0-5 4-7 6-9-2-2-6-4-6-9z" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M6 21c1-3 3-3 4-5 1 2 3 2 4 5z" fill="#fff"/></svg><span id="tmrV">90</span></div>
+  <div class="scard foe"><div class="hp"><i id="hpFoe"></i></div><div class="av" id="avFoe"></div><div class="num" id="sFoe">0</div><div class="bd" id="bdFoe"></div></div>
+  <div id="sub"><span id="roundLbl">ROUND 1</span> · <span id="firstTo">FIRST TO 5</span></div>
 </div>
 <div id="coins" class="hud gh"><div class="ball"></div><span id="coinN">0</span></div>
 <div id="team" class="hud gh"></div>
@@ -179,7 +191,7 @@
   <div id="lTitle">BLOCK <span>DUEL</span></div>
   <div id="pcard" class="glass">
     <div id="pBadge"></div>
-    <div><div class="nm" id="pTier">BRONZE</div><div class="rpbar"><i id="rpFill"></i></div><div id="rpTxt">0 / 100 RP</div></div>
+    <div><div class="nm" id="pTier">BRONZE</div><div class="rpbar"><i id="rpFill"></i></div><div id="rpTxt">0 / 100 RP</div><div id="lvTxt" style="font-size:12px;font-weight:800;color:#8fe3ff;margin-top:2px"></div></div>
   </div>
   <button id="adminBtn" class="alt">⚙ ADMIN</button>
   <div id="lcoins" class="glass"><div class="ball"></div><span id="lcoinN">0</span></div>
@@ -232,7 +244,7 @@ const rand = (a,b) => a + Math.random()*(b-a);
 const ARENA = 30;
 
 /* ---------- persistent profile ---------- */
-const profile = {rp:0, coins:0, wins:0, ranked:true, mode:1, diff:0, sens:1, loadout:['ar','sniper','shotgun'], customTiers:{}};
+const profile = {rp:0, coins:0, wins:0, ranked:true, mode:1, diff:0, sens:1, loadout:['ar','sniper','shotgun'], customTiers:{}, xp:0};
 try{ Object.assign(profile, JSON.parse(localStorage.getItem('blockduel_profile')||'{}')); }catch(e){}
 (function fixProfile(){ if(!Array.isArray(profile.loadout)||profile.loadout.length!==3) profile.loadout=['ar','sniper','shotgun']; profile.mode=clamp(+profile.mode||1,1,5); })();
 function saveProfile(){ try{ localStorage.setItem('blockduel_profile',JSON.stringify(profile)); }catch(e){} }
@@ -291,6 +303,8 @@ function badge(t,size=64){
   }
   return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" style="filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))"><defs>${defs}</defs>${body}</svg>`;
 }
+function levelInfo(xp){ let lv=1, need=100, x=Math.max(0,xp|0); while(x>=need){ x-=need; lv++; need=100+(lv-1)*25; } return {lv,into:x,need}; }
+function xpForLevel(lv){ let x=0; for(let l=1;l<lv;l++) x+=100+(l-1)*25; return x; }
 function rankInfo(){
   const t=tierOf(profile.rp), base=t*100;
   return {t, name:TIERS[t].n, color:TIERS[t].c, into:t===7?profile.rp-700:profile.rp-base, cap:t===7?0:100};
@@ -302,6 +316,7 @@ function renderRank(){
   $('rpFill').style.width=(r.t===7?100:r.into)+'%';
   $('rpTxt').textContent=r.t===7?`${profile.rp-700} RP · TOP TIER`:`${r.into} / 100 RP`;
   $('lcoinN').textContent=profile.coins.toLocaleString();
+  { const L=levelInfo(profile.xp); $('lvTxt').textContent=`LEVEL ${L.lv} · ${L.into}/${L.need} XP`; }
   $('ladderRows').innerHTML=TIERS.map((t,i)=>`<div class="row ${i===r.t?'on':''}">${badge(i,30)}<div style="color:${t.c}">${t.n}<small>${i===7?'700+ RP':(i*100)+' RP'}</small></div></div>`).reverse().join('');
 }
 
@@ -763,6 +778,8 @@ let state='lobby';  // lobby | countdown | playing | roundEnd | matchEnd
 let paused=true, locked=false, stateT=0, lastCount=4;
 let scoreYou=0, scoreFoe=0, round=0, winScore=5;
 let matchRanked=true, matchMode=1, leftEarly=false;
+let roundTime=90, matchXp=0, lvBefore=1, enemyShowTier=0, enemyShowLv=1;
+const ROUND_TIME=90;
 const allBots=[]; const botsOf=t=>allBots.filter(b=>b.team===t);
 const effects=[];
 
@@ -955,6 +972,8 @@ function updateHUD(){
   $('hpF').style.width=clamp(player.hp,0,100)+'%';
   $('sYou').textContent=scoreYou; $('sFoe').textContent=scoreFoe;
   $('roundLbl').textContent='ROUND '+Math.max(1,round)+(matchRanked?' · RANKED':' · CASUAL');
+  { const t=teamHp(); $('hpYou').style.width=(100*t.my/t.myMax)+'%'; $('hpFoe').style.width=(100*t.fo/t.foMax)+'%';
+    const r=roundTime; $('tmrV').textContent=r<10?r.toFixed(1):(r>=60?Math.floor(r/60)+':'+String(Math.floor(r%60)).padStart(2,'0'):Math.ceil(r)); $('tmrV').style.color=r<10?'#ff6b6b':'#fff'; }
   $('firstTo').textContent=`${matchMode}v${matchMode} · FIRST TO ${winScore}`;
   $('coinN').textContent=profile.coins.toLocaleString();
   $('adminTag').style.display=anyCheat()?'block':'none';
@@ -979,7 +998,7 @@ function botDown(b,head,attacker){
   spark(p,b.team==='B'?0xff2f2f:0x3a8dff,18,5,.18,.9); spark(p,0xffffff,8,4,.1,.7);
   const col=b.team==='B'?'#ff6b6b':'#6bc8ff';
   if(!attacker){
-    profile.coins+=head?150:100;
+    profile.coins+=head?150:100; profile.xp+=head?30:20; matchXp+=head?30:20;
     feed(`You eliminated <span style="color:${col}">${b.name}</span>`+(head?' 🎯 HEADSHOT':''));
   } else {
     feed(`<span style="color:${attacker.team==='B'?'#ff6b6b':'#6bc8ff'}">${attacker.name}</span> eliminated <span style="color:${col}">${b.name}</span>`);
@@ -1081,7 +1100,10 @@ function enemyLevel(){
 }
 function startMatch(){
   matchRanked=profile.ranked; matchMode=profile.mode; matchDiff=profile.diff||0; winScore=matchMode===1?5:3; leftEarly=false; cheated=anyCheat();
-  scoreYou=scoreFoe=round=0; startRound();
+  scoreYou=scoreFoe=round=0; matchXp=0; lvBefore=levelInfo(profile.xp).lv;
+  enemyShowTier=clamp(tierOf(profile.rp)+Math.floor(rand(-1,2)),0,7);
+  enemyShowLv=Math.max(1,lvBefore+Math.floor(rand(-3,4)));
+  startRound();
 }
 function startRound(){
   round++; clearDecals();
@@ -1092,9 +1114,24 @@ function startRound(){
   player.hp=100; player.dead=false; player.pos.set(spawnX(0,n),0,26.5); player.vel.set(0,0,0); player.vy=0; player.yaw=0; player.pitch=0;
   WEAPONS.forEach(w=>{w.ammo=w.mag;w.cool=0;}); reloading=0;
   buildTeamHud();
-  state='countdown'; stateT=3.2; lastCount=4;
+  state='countdown'; stateT=3.2; lastCount=4; roundTime=ROUND_TIME; renderScoreBadges();
   updateHUD();
 }
+function lvBadge(n){ return `<span class="lvb">${n.toLocaleString()}</span>`; }
+function avatarSvg(c){ return `<svg viewBox="0 0 40 40" width="44" height="44"><rect x="5" y="5" width="30" height="30" rx="9" fill="${c}" stroke="#121633" stroke-width="3"/><circle cx="15" cy="19" r="2.6" fill="#121633"/><circle cx="25" cy="19" r="2.6" fill="#121633"/><path d="M15 27 Q20 31 25 27" stroke="#121633" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`; }
+function renderScoreBadges(){
+  $('bdYou').innerHTML=matchRanked?badge(tierOf(profile.rp),46):lvBadge(levelInfo(profile.xp).lv);
+  $('bdFoe').innerHTML=matchRanked?badge(enemyShowTier,46):lvBadge(enemyShowLv);
+  $('avYou').innerHTML=avatarSvg('#cfd5ee'); $('avFoe').innerHTML=avatarSvg('#ff3b3b');
+}
+function teamHp(){
+  const A=botsOf('A'), B=botsOf('B');
+  return {
+    my:(player.dead?0:player.hp)+A.reduce((a,b)=>a+(b.alive?b.hp:0),0), myMax:100+A.reduce((a,b)=>a+b.maxHp,0),
+    fo:B.reduce((a,b)=>a+(b.alive?b.hp:0),0), foMax:B.reduce((a,b)=>a+b.maxHp,0)||1
+  };
+}
+function timeUp(){ if(state!=='playing') return; const t=teamHp(); big('TIME UP','#ffd23f',900); endRound(t.my>t.fo); }
 function checkRound(){
   if(state!=='playing') return;
   const aliveA=!player.dead||botsOf('A').some(b=>b.alive);
@@ -1104,7 +1141,7 @@ function checkRound(){
 function endRound(win){
   if(state!=='playing') return;
   state='roundEnd'; stateT=2.6;
-  if(win){ scoreYou++; profile.coins+=100; big('ROUND WON','#6dff8a',0); sfx.win(); }
+  if(win){ scoreYou++; profile.coins+=100; profile.xp+=30; matchXp+=30; big('ROUND WON','#6dff8a',0); sfx.win(); }
   else   { scoreFoe++; big('ROUND LOST','#ff6b6b',0); sfx.lose(); }
   saveProfile(); updateHUD();
 }
@@ -1120,6 +1157,8 @@ function finishMatch(){
     const after=tierOf(profile.rp);
     rankHtml=`${badge(after,60)}<div>${won?'<span style="color:#6dff8a">+28 RP</span>':'<span style="color:#ff6b6b">−20 RP</span>'}<div style="font-size:14px;color:${TIERS[after].c}">${TIERS[after].n}${after>before?' · PROMOTED! ⬆':(after<before?' · demoted ⬇':'')}</div></div>`;
   } else rankHtml=cheated?'<span style="opacity:.9;font-size:16px;color:#ffb347">Admin tools used · rank unchanged</span>':'<span style="opacity:.8;font-size:16px">Casual match · no rank change</span>';
+  const bonus=won?100:40; profile.xp+=bonus; matchXp+=bonus;
+  { const lvA=levelInfo(profile.xp).lv; rankHtml+=`<div style="width:100%;font-size:15px;color:#8fe3ff">+${matchXp} XP · LEVEL ${lvBefore}${lvA>lvBefore?' → '+lvA+' ⬆':''}</div>`; }
   saveProfile();
   showOverlay(won?'VICTORY!':'DEFEATED',
     `${matchMode}v${matchMode} · ${scoreYou}–${scoreFoe}`+(won?' · +coins':''), 'PLAY AGAIN','LOBBY',rankHtml,true);
@@ -1299,6 +1338,7 @@ const ACTIONS={
   coins(){ profile.coins+=10000; saveProfile(); renderRank(); },
   setrank(){ profile.rp=Math.max(0,+$('arank').value*100); rankDone(); },
   legend(){ profile.rp=700; rankDone(); },
+  setlevel(){ profile.xp=xpForLevel(Math.max(1,Math.floor(+$('alv').value||1))); rankDone(); },
   resetrank(){ profile.rp=0; rankDone(); },
   setrp(){ profile.rp=Math.max(0,Math.floor(+$('arp').value||0)); rankDone(); },
   customrank(){
@@ -1331,6 +1371,7 @@ function renderAdmin(){
   <div class="arow">Current: <b style="color:${TIERS[tierOf(profile.rp)].c}">${TIERS[tierOf(profile.rp)].n}</b> · ${profile.rp} RP</div>
   <div class="arow" style="margin-top:6px"><select id="arank">${TIERS.map((t,k)=>`<option value="${k}" ${tierOf(profile.rp)===k?'selected':''}>${t.n}</option>`).join('')}</select><button class="abtn" data-a="setrank">Set rank</button><button class="abtn" data-a="legend">Go LEGEND</button><button class="abtn alt" data-a="resetrank">Reset to BRONZE</button></div>
   <div class="arow" style="margin-top:8px">RP <input type="number" id="arp" min="0" value="${profile.rp}" style="width:110px"><button class="abtn" data-a="setrp">Set RP</button></div>
+  <div class="arow" style="margin-top:8px">LEVEL <input type="number" id="alv" min="1" value="${levelInfo(profile.xp).lv}" style="width:110px"><button class="abtn" data-a="setlevel">Set level</button></div>
   <h5>CREATE / EDIT RANK NAME</h5>
   <div class="arow"><select id="cedit">${TIERS.map((t,k)=>`<option value="${k}">${k+1}. ${t.n}</option>`).join('')}</select><input type="text" id="cname" maxlength="14" placeholder="New rank name" style="width:150px"><input type="color" id="ccol" value="#ffd23f" style="width:46px;height:36px;padding:2px"><button class="abtn" data-a="customrank">Apply</button><button class="abtn alt" data-a="resetnames">Reset names</button></div>`;
 }
@@ -1538,6 +1579,8 @@ function loop(){
       const c=Math.ceil(stateT);
       if(c!==lastCount&&c>0){ lastCount=c; big(String(c),'#fff',0); sfx.beep(); }
       if(stateT<=0){ state='playing'; big('FIGHT!','#ffd23f',700); sfx.go(); }
+    } else if(state==='playing'){
+      roundTime=Math.max(0,roundTime-dt); if(roundTime<=0) timeUp();
     } else if(state==='roundEnd'){
       stateT-=dt;
       if(stateT<=0){
