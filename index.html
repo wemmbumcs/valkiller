@@ -89,6 +89,12 @@
   #adminBtn{position:absolute;left:14px;top:122px;font-size:13px;padding:6px 14px;margin:0;box-shadow:0 3px 0 #343b9c}
   #adminTag{bottom:62px;left:50%;transform:translateX(-50%);background:rgba(160,30,30,.8);padding:3px 14px;border-radius:10px;font-weight:900;font-size:12px;letter-spacing:2px;display:none}
 
+  #reward{position:fixed;top:14px;left:50%;transform:translate(-50%,-160%);transition:transform .5s cubic-bezier(.2,1.2,.4,1);z-index:60;display:flex;align-items:center;gap:18px;background:linear-gradient(#0b0b0e,#18181d);border:2px solid #2a2a30;border-radius:16px;padding:10px 18px;box-shadow:0 10px 30px rgba(0,0,0,.6);pointer-events:none}
+  #reward.show{transform:translate(-50%,0)}
+  #reward .ck{font-size:46px;color:#4cff6a;text-shadow:0 0 14px #2bff55;line-height:1}
+  #reward .rt b{display:block;font-size:34px;letter-spacing:1px;line-height:1.05}
+  #reward .rt span{display:block;font-size:16px;font-weight:800;color:#bdbdc6}
+  #reward .ri{width:76px;height:64px;border-radius:12px;background:linear-gradient(#d86a14,#8a3d06);border:3px solid #ff9a3a;display:flex;align-items:center;justify-content:center}
   /* ---------- pause / result overlay ---------- */
   #overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(120,130,255,.45),rgba(10,12,40,.93));z-index:20;text-align:center}
   #overlay .card{max-width:560px;padding:30px 36px}
@@ -147,6 +153,7 @@
   .slot{flex:1;border-radius:12px;padding:16px 6px 6px;background:rgba(40,44,90,.7);border:2px solid rgba(140,150,255,.3);cursor:pointer;text-align:center;font-weight:800;font-size:13px;position:relative}
   .slot.on{border-color:#ffc83a;box-shadow:0 0 14px rgba(255,200,60,.5)}
   .slot small{position:absolute;top:4px;left:8px;opacity:.7;font-size:10px;letter-spacing:1px}
+  .wcard.locked{opacity:.6;filter:grayscale(.5)}
   .wcard small{display:block;opacity:.7;font-size:10px;font-weight:700}
   .wcard .price{display:block;margin-top:3px;color:#ffd23f;font-size:12px}
   .slot svg,.wcard svg{display:block;margin:2px auto}
@@ -188,6 +195,7 @@
 <div id="adminTag" class="hud gh">ADMIN</div>
 <div id="admin"><div class="acard glass"><div class="ahead"><b>⚙ ADMIN PANEL</b><span id="aclose">✕</span></div><div id="abody"></div><div class="anote">F2 to open/close · using cheats in a Ranked match leaves your RP unchanged</div></div></div>
 
+<div id="reward"><div class="ck">✔</div><div class="rt"><b>SECRET REWARD</b><span id="rwName"></span></div><div class="ri" id="rwIcon"></div></div>
 <!-- ============ LOBBY ============ -->
 <div id="lobby">
   <div id="lTitle">BLOCK <span>DUEL</span></div>
@@ -200,7 +208,7 @@
   <div id="ladder" class="glass"><h4>RANK LADDER</h4><div id="ladderRows"></div></div>
   <div id="lhelp">Pick a mode and press QUEUE (keys 1–5, Enter). Play Ranked to climb the ladder!</div>
   <div id="panel" class="glass">
-    <div id="tabs"><div class="tab on" data-t="play">PLAY</div><div class="tab" data-t="loadout">LOADOUT</div><div class="tab" data-t="skins">SKINS</div><div id="skcoins" style="margin-left:auto;font-weight:900;font-size:16px;align-self:center;color:#ffd23f"></div></div>
+    <div id="tabs"><div class="tab on" data-t="play">PLAY</div><div class="tab" data-t="loadout">LOADOUT</div><div class="tab" data-t="skins">SKINS</div><div class="tab" data-t="charms">CHARMS</div><div id="skcoins" style="margin-left:auto;font-weight:900;font-size:16px;align-self:center;color:#ffd23f"></div></div>
     <div id="pgPlay">
       <div id="tiles">
         <div id="feat" class="tile"></div>
@@ -216,6 +224,10 @@
     <div id="pgSkins" style="display:none">
       <div id="sgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px"></div>
       <div id="smsg" style="text-align:center;font-weight:800;min-height:20px;margin-top:10px;color:#ffd23f"></div>
+    </div>
+    <div id="pgCharms" style="display:none">
+      <div id="cgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px"></div>
+      <div id="cmsg" style="text-align:center;font-weight:800;min-height:20px;margin-top:10px;color:#ffd23f"></div>
     </div>
     <div id="pgLoad" style="display:none">
       <div id="slots3"></div>
@@ -250,7 +262,7 @@ const rand = (a,b) => a + Math.random()*(b-a);
 const ARENA = 30;
 
 /* ---------- persistent profile ---------- */
-const profile = {rp:0, coins:0, wins:0, ranked:true, mode:1, diff:0, sens:1, loadout:['ar','sniper','shotgun'], customTiers:{}, xp:0, ownedSkins:[], skins:{}};
+const profile = {rp:0, coins:0, wins:0, ranked:true, mode:1, diff:0, sens:1, loadout:['ar','sniper','shotgun'], customTiers:{}, xp:0, ownedSkins:[], skins:{}, ownedCharms:[], charm:null};
 try{ Object.assign(profile, JSON.parse(localStorage.getItem('blockduel_profile')||'{}')); }catch(e){}
 (function fixProfile(){ if(!Array.isArray(profile.loadout)||profile.loadout.length!==3) profile.loadout=['ar','sniper','shotgun']; profile.mode=clamp(+profile.mode||1,1,5); })();
 function saveProfile(){ try{ localStorage.setItem('blockduel_profile',JSON.stringify(profile)); }catch(e){} }
@@ -311,6 +323,16 @@ function badge(t,size=64){
 }
 function levelInfo(xp){ let lv=1, need=100, x=Math.max(0,xp|0); while(x>=need){ x-=need; lv++; need=100+(lv-1)*25; } return {lv,into:x,need}; }
 function xpForLevel(lv){ let x=0; for(let l=1;l<lv;l++) x+=100+(l-1)*25; return x; }
+function showReward(name,iconId){
+  $('rwName').textContent=`You found the ${name} Skin!`; $('rwIcon').innerHTML=icon(iconId,60);
+  const r=$('reward'); r.classList.add('show'); sfx.found(); clearTimeout(showReward.t); showReward.t=setTimeout(()=>r.classList.remove('show'),6500);
+}
+function checkRewards(){
+  if(profile.rp>=700 && !profile.ownedSkins.includes('arch_sniper')){
+    profile.ownedSkins.push('arch_sniper'); profile.skins.sniper='arch_sniper'; saveProfile();
+    showReward('ARCH SNIPER','sniper_arch');
+  }
+}
 function rankInfo(){
   const t=tierOf(profile.rp), base=t*100;
   return {t, name:TIERS[t].n, color:TIERS[t].c, into:t===7?profile.rp-700:profile.rp-base, cap:t===7?0:100};
@@ -323,7 +345,7 @@ function renderRank(){
   $('rpTxt').textContent=r.t===7?`${profile.rp-700} RP · TOP TIER`:`${r.into} / 100 RP`;
   $('lcoinN').textContent=profile.coins.toLocaleString();
   { const L=levelInfo(profile.xp); $('lvTxt').textContent=`LEVEL ${L.lv} · ${L.into}/${L.need} XP`; }
-  $('ladderRows').innerHTML=TIERS.map((t,i)=>`<div class="row ${i===r.t?'on':''}">${badge(i,30)}<div style="color:${t.c}">${t.n}<small>${i===7?'700+ RP':(i*100)+' RP'}</small></div></div>`).reverse().join('');
+  $('ladderRows').innerHTML=TIERS.map((t,i)=>`<div class="row ${i===r.t?'on':''}">${badge(i,30)}<div style="color:${t.c}">${t.n}<small>${i===7?'700+ RP · Arch Sniper skin':(i*100)+' RP'}</small></div></div>`).reverse().join('');
 }
 
 /* ---------- renderer / scene ---------- */
@@ -680,21 +702,21 @@ function buildBurst(){
 }
 function buildSniper(pal){
   const g=new THREE.Group();
-  const gold=pal&&pal.gold;
-  const C=gold?{body:0xffd21a,dark:0xe0aa00,bar:0xffd21a,muz:0xf0bd00,muz2:0xd9a200,scope:0xe6b800,steel:0xffe14a,slot:0xb88a00}
+  const gold=pal&&pal.gold, arch=pal&&pal.arch;
+  const C=arch?{body:0x0b1a14,dark:0x071210,bar:0x0e1c17,muz:0x0b1a14,muz2:0x2cffb0,scope:0x0b1a14,steel:0x1fe0a0,slot:0x0a2a1c}:gold?{body:0xffd21a,dark:0xe0aa00,bar:0xffd21a,muz:0xf0bd00,muz2:0xd9a200,scope:0xe6b800,steel:0xffe14a,slot:0xb88a00}
               :{body:GREEN,dark:DARK,bar:0x4a4c56,muz:0x3a3b44,muz2:0x25262e,scope:DARK,steel:STEEL,slot:0x2a2d22};
-  const o=gold?{metalness:.55,roughness:.28}:undefined;
+  const o=gold?{metalness:.55,roughness:.28}:arch?{metalness:.45,roughness:.3,emissive:0x0b3a28,emissiveIntensity:.7}:undefined;
   g.add(bx(.1,.14,.62,C.body,0,0,.05,o));
   g.add(bx(.012,.05,.22,C.slot,.056,0,.02,o)); g.add(bx(.012,.05,.22,C.slot,-.056,0,.02,o));
   g.add(bx(.105,.05,.32,C.dark,0,.095,-.02,o));
-  g.add(cyl(.046,1.1,C.bar,0,.03,-.85,8,gold?o:{metalness:.5}));
-  g.add(cyl(.075,.3,C.muz,0,.03,-1.45,8,gold?o:{metalness:.5}));
-  g.add(cyl(.083,.04,C.muz2,0,.03,-1.6,8,gold?o:undefined));
+  g.add(cyl(.046,1.1,C.bar,0,.03,-.85,8,(gold||arch)?o:{metalness:.5}));
+  g.add(cyl(.075,.3,C.muz,0,.03,-1.45,8,(gold||arch)?o:{metalness:.5}));
+  g.add(cyl(.083,.04,C.muz2,0,.03,-1.6,8,(gold||arch)?o:undefined));
   g.add(bx(.1,.22,.28,C.body,0,-.05,.45,o)); g.add(bx(.09,.1,.14,C.dark,0,-.17,.54,o));
   g.add(rot(bx(.07,.17,.08,C.dark,0,-.15,.16,o),.3));
   g.add(cyl(.05,.46,C.scope,0,.19,-.02,14,o));
   g.add(cyl(.068,.12,C.muz,0,.19,-.3,14,o)); g.add(cyl(.058,.1,C.muz,0,.19,.2,14,o));
-  const lens=new THREE.Mesh(new THREE.CircleGeometry(.056,18),new THREE.MeshBasicMaterial({color:gold?0x1a1a1a:0x4fb8ff}));
+  const lens=new THREE.Mesh(new THREE.CircleGeometry(.056,18),new THREE.MeshBasicMaterial({color:gold?0x1a1a1a:(arch?0x33ffb0:0x4fb8ff)}));
   lens.position.set(0,.19,-.362); lens.rotation.y=Math.PI; g.add(lens);
   if(!gold){ const glint=new THREE.Mesh(new THREE.CircleGeometry(.018,10),new THREE.MeshBasicMaterial({color:0xffffff})); glint.position.set(.02,.205,-.363); glint.rotation.y=Math.PI; g.add(glint); }
   g.add(bx(.04,.06,.04,C.dark,0,.13,-.12,o)); g.add(bx(.04,.06,.04,C.dark,0,.13,.1,o));
@@ -704,6 +726,21 @@ function buildSniper(pal){
     g.add(bx(.2,.2,.04,C.body,0,-.27,-1.05,o)); g.add(bx(.04,.1,.04,C.dark,-.05,-.41,-1.05,o)); g.add(bx(.04,.07,.04,C.dark,.05,-.39,-1.05,o));
     const kh=new THREE.Mesh(new THREE.CircleGeometry(.03,14),new THREE.MeshBasicMaterial({color:0x111111})); kh.position.set(0,.2,.255); g.add(kh);
     const ks=new THREE.Mesh(new THREE.PlaneGeometry(.014,.04),new THREE.MeshBasicMaterial({color:0x111111})); ks.position.set(0,.17,.255); g.add(ks);
+  }
+  if(arch){
+    const GL=new THREE.MeshBasicMaterial({color:0x3dffb0});
+    const crack=(sd,y,z,k)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(.004,.004,.05),GL); m.position.set(sd*.053,y,z); m.rotation.x=(k%2?1:-1)*.7; g.add(m); };
+    [-.22,-.1,.02,.14,.26].forEach((z,i)=>{ [-1,1].forEach(sd=>{ for(let k=0;k<3;k++) crack(sd,(i%2?.03:-.02)+(k%2?.016:-.012),z+k*.03,k+i); }); });
+    [.32,.4,.48].forEach((z,i)=>{ [-1,1].forEach(sd=>{ for(let k=0;k<3;k++) crack(sd,-.05+(k%2?.03:-.03),z+k*.02,k+i); }); });
+    [-.5,-.85,-1.2].forEach(z=>{ const r=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.014,8),GL); r.rotation.x=Math.PI/2; r.position.set(0,.03,z); g.add(r); });
+    const wing=new THREE.Group(); wing.position.set(.078,.1,.18);
+    for(let i=0;i<5;i++){
+      const L=.26-i*.035;
+      const f=new THREE.Mesh(new THREE.BoxGeometry(.006,.022,L),new THREE.MeshStandardMaterial({color:0x0b1a14,metalness:.4,roughness:.4}));
+      f.position.set(0,.011*i,i*.022); f.rotation.z=.18+i*.05; f.rotation.x=-.1*i; wing.add(f);
+      const e=new THREE.Mesh(new THREE.BoxGeometry(.007,.004,L),GL); e.position.copy(f.position); e.position.y+=.012; e.rotation.copy(f.rotation); wing.add(e);
+    }
+    g.add(wing);
   }
   hands(g,-.2,.22);
   return finish(g,-1.7,1.6,new THREE.Vector3(.09,.04,.1));
@@ -784,20 +821,53 @@ function icon(id,w=80){
 
 ICON_SHAPES.sniper_gold=[[24,24,40,9,'#ffd21a'],[64,26,32,4,'#ffd21a'],[34,15,24,8,'#e6b800'],[44,12,4,3,'#1a1a1a'],[2,22,24,13,'#ffd21a'],[34,33,7,12,'#e0aa00'],[70,32,14,14,'#ffd21a'],[73,44,3,6,'#e0aa00'],[79,44,3,5,'#e0aa00']];
 ICON_SHAPES.ar_ak=[[14,22,56,11,'#14151f'],[14,18,56,5,'#8fa3c8'],[70,25,26,5,'#2b2f3f'],[50,24,22,11,'#b5703a'],[36,33,8,18,'#14151f'],[24,33,8,13,'#b5703a'],[2,21,14,13,'#b5703a'],[88,17,3,8,'#14151f']];
+ICON_SHAPES.sniper_arch=[[24,24,40,9,'#0b1a14'],[64,26,32,4,'#0e1c17'],[34,15,24,8,'#0b1a14'],[44,12,4,3,'#33ffb0'],[2,22,24,13,'#0b1a14'],[34,33,7,12,'#071210'],[30,26,4,2,'#3dffb0'],[46,28,5,2,'#3dffb0'],[8,27,6,2,'#3dffb0'],[16,16,40,3,'#2cffb0'],[68,27,3,2,'#3dffb0'],[80,27,3,2,'#3dffb0']];
 const SKINS={
   gold_sniper:{name:'Golden Key Sniper',weapon:'sniper',price:1000,icon:'sniper_gold',pal:{gold:true}},
   wood_rifle:{name:'Classic Wood Rifle',weapon:'ar',price:900,icon:'ar_ak',pal:{ak:true}},
+  arch_sniper:{name:'Arch Sniper',weapon:'sniper',reward:'legend',icon:'sniper_arch',pal:{arch:true}},
 };
 function equippedSkin(wid){ const sid=profile.skins&&profile.skins[wid]; return sid&&profile.ownedSkins.includes(sid)?SKINS[sid]:null; }
 const skinIcon=id=>{ const k=equippedSkin(id); return k?k.icon:id; };
 
+/* ---------- charms (weapon accessories) ---------- */
+function buildChairGuy(){
+  const g=new THREE.Group();
+  const BLK=0x1a1b22, SKIN=0xe8e8ee, HAIR=0x9a5a32, WD=0x5a3a20, MASK=0x8e949e;
+  g.add(bx(.5,.06,.5,WD,0,0,0)); g.add(bx(.5,.7,.06,WD,0,.34,-.22));
+  g.add(bx(.06,.1,.44,WD,-.29,.14,0)); g.add(bx(.06,.1,.44,WD,.29,.14,0));
+  [[-.22,-.2],[.22,-.2],[-.22,.2],[.22,.2]].forEach(l=>g.add(bx(.07,.3,.07,WD,l[0],-.17,l[1])));
+  g.add(bx(.4,.44,.22,BLK,0,.3,-.04));
+  g.add(bx(.16,.14,.42,BLK,-.1,.1,.2)); g.add(bx(.16,.14,.42,BLK,.1,.1,.2));
+  g.add(bx(.14,.34,.14,BLK,-.1,-.08,.4)); g.add(bx(.14,.34,.14,BLK,.1,-.08,.4));
+  g.add(bx(.12,.34,.14,BLK,-.27,.32,.04)); g.add(bx(.12,.34,.14,BLK,.27,.32,.04));
+  g.add(bx(.36,.36,.34,SKIN,0,.7,-.02));
+  g.add(bx(.4,.1,.4,HAIR,0,.9,-.02)); g.add(bx(.4,.14,.08,HAIR,0,.82,.18));
+  g.add(bx(.06,.24,.36,HAIR,-.2,.76,-.02)); g.add(bx(.06,.24,.36,HAIR,.2,.76,-.02));
+  g.add(bx(.12,.1,.12,HAIR,-.1,.99,0)); g.add(bx(.12,.12,.12,HAIR,.12,.98,-.04));
+  g.add(bx(.34,.11,.04,MASK,0,.6,.17));
+  g.add(bx(.05,.05,.02,0x111111,-.08,.72,.17)); g.add(bx(.05,.05,.02,0x111111,.08,.72,.17));
+  return g;
+}
+function charmSvg(w=110){
+  return `<svg viewBox="0 0 80 90" width="${w}" height="${Math.round(w*1.125)}"><rect x="14" y="10" width="52" height="64" rx="3" fill="#5a3a20" stroke="#0e1024" stroke-width="2"/><rect x="22" y="38" width="36" height="34" fill="#1a1b22" stroke="#0e1024" stroke-width="2"/><rect x="26" y="6" width="28" height="30" rx="3" fill="#e8e8ee" stroke="#0e1024" stroke-width="2"/><path d="M22 14 L26 4 L34 8 L40 2 L48 8 L56 4 L58 18 L54 12 L26 12 L24 22Z" fill="#9a5a32" stroke="#0e1024" stroke-width="2"/><rect x="28" y="24" width="24" height="9" fill="#8e949e" stroke="#0e1024" stroke-width="1.5"/><circle cx="34" cy="20" r="2" fill="#111"/><circle cx="46" cy="20" r="2" fill="#111"/><rect x="18" y="72" width="8" height="14" fill="#3b2614"/><rect x="54" y="72" width="8" height="14" fill="#3b2614"/><rect x="30" y="72" width="8" height="12" fill="#1a1b22"/><rect x="42" y="72" width="8" height="12" fill="#1a1b22"/></svg>`;
+}
+const CHARMS={ chair_guy:{name:'Chair Guy',price:100000,build:buildChairGuy,svg:charmSvg} };
+function attachCharm(model){
+  const k=CHARMS[profile.charm];
+  if(!k||!profile.ownedCharms.includes(profile.charm)) return;
+  const pivot=new THREE.Group(); pivot.position.set(-.075,-.03,.17);
+  const chain=new THREE.Mesh(new THREE.BoxGeometry(.006,.06,.006),new THREE.MeshBasicMaterial({color:0xc8cde0})); chain.position.y=-.03; pivot.add(chain);
+  const c=k.build(); c.scale.setScalar(.11); c.position.y=-.06-.1*1.0; pivot.add(c);
+  model.add(pivot); model.userData.charm={pivot,a:0,v:0,b:0,bv:0};
+}
 let WEAPONS=[];
 function applyLoadout(){
   WEAPONS.forEach(w=>camera.remove(w.model));
   WEAPONS=profile.loadout.map(id=>{
     const d=DEFS[id]; const w=Object.assign({id,aimPos:[0,-.16,-.38]},d);
     w.ammo=w.mag||0; w.cool=0; w.flashT=0; w.burstLeft=0; w.rlStage=0;
-    w.model=d.build(equippedSkin(id)?equippedSkin(id).pal:null); w.model.visible=false; camera.add(w.model); return w;
+    w.model=d.build(equippedSkin(id)?equippedSkin(id).pal:null); attachCharm(w.model); w.model.visible=false; camera.add(w.model); return w;
   });
   cur=0;
 }
@@ -1086,6 +1156,7 @@ function tryFire(fromBurst){
   vm.kv+=w.kick*18; vm.rv+=w.kick*28*rand(.85,1.15); rec.pv+=w.kick*4; rec.yv+=rand(-1,1)*w.kick*1.6;
   vm.shake=Math.max(vm.shake,w.shake||.4); crossKick=Math.min(14,crossKick+w.kick*80);
   if(!admin.noRecoil){ player.pitch+=w.kick*.03; player.yaw+=rand(-1,1)*w.kick*.008; } else { vm.kv=vm.rv=rec.pv=rec.yv=vm.shake=0; crossKick=0; }
+  { const c=w.model.userData.charm; if(c){ c.bv+=w.kick*70; c.v+=rand(-1,1)*w.kick*45; } }
   camera.updateMatrixWorld();
   const e=w.model.userData.eject;
   if(e){
@@ -1114,7 +1185,7 @@ function startReload(){
   reloading=w.reload; w.rlStage=0; w.burstLeft=0;
 }
 function magDrop(){
-  const w=WEAPONS[cur]; if(w.melee) return;
+  const w=WEAPONS[cur]; { const c=w.model.userData.charm; if(c){ c.v+=3; c.bv+=2; } } if(w.melee) return;
   camera.updateMatrixWorld();
   const p=camera.localToWorld(w.model.position.clone().add(new THREE.Vector3(0,-.2,0)));
   const m=new THREE.Mesh(new THREE.BoxGeometry(.06,.16,.09),new THREE.MeshBasicMaterial({color:0x2a2d3c,transparent:true}));
@@ -1194,6 +1265,7 @@ function finishMatch(){
     const after=tierOf(profile.rp);
     rankHtml=`${badge(after,60)}<div>${won?'<span style="color:#6dff8a">+28 RP</span>':'<span style="color:#ff6b6b">−20 RP</span>'}<div style="font-size:14px;color:${TIERS[after].c}">${TIERS[after].n}${after>before?' · PROMOTED! ⬆':(after<before?' · demoted ⬇':'')}</div></div>`;
   } else rankHtml=cheated?'<span style="opacity:.9;font-size:16px;color:#ffb347">Admin tools used · rank unchanged</span>':'<span style="opacity:.8;font-size:16px">Casual match · no rank change</span>';
+  checkRewards();
   const bonus=won?100:40; profile.xp+=bonus; matchXp+=bonus;
   { const lvA=levelInfo(profile.xp).lv; rankHtml+=`<div style="width:100%;font-size:15px;color:#8fe3ff">+${matchXp} XP · LEVEL ${lvBefore}${lvA>lvBefore?' → '+lvA+' ⬆':''}</div>`; }
   saveProfile();
@@ -1328,12 +1400,32 @@ $('pgLoad').addEventListener('click',e=>{
 });
 $('wsearch').addEventListener('input',renderLoadout);
 $('sens').addEventListener('input',e=>{ profile.sens=+e.target.value; $('sensV').textContent=profile.sens.toFixed(2); saveProfile(); });
+/* charms shop */
+function renderCharms(){
+  $('skcoins').textContent='🪙 '+profile.coins.toLocaleString();
+  $('cgrid').innerHTML=Object.entries(CHARMS).map(([id,k])=>{
+    const owned=profile.ownedCharms.includes(id), on=owned&&profile.charm===id;
+    return `<div class="wcard ${on?'eq':''}" data-c="${id}">${on?'<em>EQUIPPED</em>':''}${k.svg(96)}<span>${k.name}</span><small>Charm · hangs on your weapon</small><b class="price">${owned?(on?'Click to unequip':'OWNED · click to equip'):'🪙 '+k.price.toLocaleString()}</b></div>`;
+  }).join('');
+}
+$('cgrid').addEventListener('click',e=>{
+  const c=e.target.closest('.wcard'); if(!c) return;
+  const id=c.dataset.c, k=CHARMS[id], m=$('cmsg');
+  if(profile.ownedCharms.includes(id)){
+    const on=profile.charm===id; profile.charm=on?null:id;
+    m.textContent=on?'Charm unequipped.':`Equipped ${k.name}.`; sfx.ui();
+  } else if(profile.coins>=k.price){
+    profile.coins-=k.price; profile.ownedCharms.push(id); profile.charm=id;
+    m.textContent=`Purchased ${k.name}!`; sfx.found();
+  } else { m.textContent=`Not enough coins — you need ${(k.price-profile.coins).toLocaleString()} more.`; sfx.hurt(); }
+  saveProfile(); renderRank(); renderCharms();
+});
 /* skins shop */
 function renderSkins(){
   $('skcoins').textContent='🪙 '+profile.coins.toLocaleString();
   $('sgrid').innerHTML=Object.entries(SKINS).map(([id,k])=>{
-    const owned=profile.ownedSkins.includes(id), on=owned&&profile.skins[k.weapon]===id;
-    return `<div class="wcard ${on?'eq':''}" data-s="${id}">${on?'<em>EQUIPPED</em>':''}${icon(k.icon,120)}<span>${k.name}</span><small>${DEFS[k.weapon].name} skin · cosmetic</small><b class="price">${owned?(on?'Click to unequip':'OWNED · click to equip'):'🪙 '+k.price.toLocaleString()}</b></div>`;
+    const owned=profile.ownedSkins.includes(id), on=owned&&profile.skins[k.weapon]===id, locked=!owned&&k.reward;
+    return `<div class="wcard ${on?'eq':''} ${locked?'locked':''}" data-s="${id}">${on?'<em>EQUIPPED</em>':''}${icon(k.icon,120)}<span>${k.name}</span><small>${DEFS[k.weapon].name} skin · cosmetic</small><b class="price">${owned?(on?'Click to unequip':'OWNED · click to equip'):(locked?'🔒 Secret reward · reach LEGEND rank':'🪙 '+k.price.toLocaleString())}</b></div>`;
   }).join('');
 }
 $('sgrid').addEventListener('click',e=>{
@@ -1342,6 +1434,8 @@ $('sgrid').addEventListener('click',e=>{
   if(profile.ownedSkins.includes(id)){
     const on=profile.skins[k.weapon]===id; profile.skins[k.weapon]=on?null:id;
     m.textContent=on?'Skin unequipped.':`Equipped ${k.name}.`; sfx.ui();
+  } else if(k.reward){
+    m.textContent='Reach LEGEND rank to unlock this secret skin.'; sfx.hurt(); return;
   } else if(profile.coins>=k.price){
     profile.coins-=k.price; profile.ownedSkins.push(id); profile.skins[k.weapon]=id;
     m.textContent=`Purchased ${k.name}!`; sfx.found();
@@ -1350,9 +1444,9 @@ $('sgrid').addEventListener('click',e=>{
 });
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
-  const pages={play:'pgPlay',loadout:'pgLoad',skins:'pgSkins'};
+  const pages={play:'pgPlay',loadout:'pgLoad',skins:'pgSkins',charms:'pgCharms'};
   Object.entries(pages).forEach(([k,id])=>{ $(id).style.display=t.dataset.t===k?'block':'none'; });
-  sfx.ui(); if(t.dataset.t==='loadout') renderLoadout(); if(t.dataset.t==='skins'){ $('smsg').textContent=''; renderSkins(); }
+  sfx.ui(); if(t.dataset.t==='loadout') renderLoadout(); if(t.dataset.t==='skins'){ $('smsg').textContent=''; renderSkins(); } if(t.dataset.t==='charms'){ $('cmsg').textContent=''; renderCharms(); }
 }));
 
 /* ================= ADMIN PANEL (single-player cheats, password gated) ================= */
@@ -1395,7 +1489,8 @@ const ACTIONS={
   coins(){ profile.coins+=10000; saveProfile(); renderRank(); },
   setrank(){ profile.rp=Math.max(0,+$('arank').value*100); rankDone(); },
   legend(){ profile.rp=700; rankDone(); },
-  skins(){ profile.ownedSkins=Object.keys(SKINS); saveProfile(); },
+  skins(){ profile.ownedSkins=Object.keys(SKINS); profile.ownedCharms=Object.keys(CHARMS); saveProfile(); },
+  coins100(){ profile.coins+=100000; saveProfile(); renderRank(); },
   setlevel(){ profile.xp=xpForLevel(Math.max(1,Math.floor(+$('alv').value||1))); rankDone(); },
   resetrank(){ profile.rp=0; rankDone(); },
   setrp(){ profile.rp=Math.max(0,Math.floor(+$('arp').value||0)); rankDone(); },
@@ -1406,7 +1501,7 @@ const ACTIONS={
   resetnames(){ TIERS.forEach((t,i)=>{ t.n=TIER_DEFAULTS[i].n; t.c=TIER_DEFAULTS[i].c; }); profile.customTiers={}; rankDone(); },
   reset(){ TOGGLES.forEach(t=>admin[t[0]]=false); admin.speed=admin.jump=1; setESP(false); },
 };
-function rankDone(){ saveProfile(); renderRank(); refreshLobby(); renderAdmin(); }
+function rankDone(){ checkRewards(); saveProfile(); renderRank(); refreshLobby(); renderAdmin(); }
 function renderAdmin(){
   const box=$('abody');
   if(!admin.unlocked){
@@ -1423,7 +1518,7 @@ function renderAdmin(){
   <div class="arow"><button class="abtn alt" data-a="tpSpawn">Spawn</button><button class="abtn alt" data-a="tpCenter">Center top</button><button class="abtn alt" data-a="tpEnemy">Enemy side</button><button class="abtn alt" data-a="tpNearest">Nearest enemy</button></div>
   <div class="arow" style="margin-top:8px">X <input type="number" id="atx" value="0" style="width:70px"> Y <input type="number" id="aty" value="0" style="width:70px"> Z <input type="number" id="atz" value="0" style="width:70px"><button class="abtn" data-a="tpXZ">GO</button></div>
   <h5>ACTIONS</h5>
-  <div class="arow"><button class="abtn" data-a="heal">Heal</button><button class="abtn" data-a="killall">Kill all enemies</button><button class="abtn" data-a="bring">Bring enemies</button><button class="abtn" data-a="coins">+10,000 coins</button><button class="abtn" data-a="skins">Unlock all skins</button></div>
+  <div class="arow"><button class="abtn" data-a="heal">Heal</button><button class="abtn" data-a="killall">Kill all enemies</button><button class="abtn" data-a="bring">Bring enemies</button><button class="abtn" data-a="coins">+10,000 coins</button><button class="abtn" data-a="coins100">+100,000 coins</button><button class="abtn" data-a="skins">Unlock skins & charms</button></div>
   <div class="arow" style="margin-top:8px"><button class="abtn alt" data-a="reset">Turn off all cheats</button></div>
   <h5>RANK</h5>
   <div class="arow">Current: <b style="color:${TIERS[tierOf(profile.rp)].c}">${TIERS[tierOf(profile.rp)].n}</b> · ${profile.rp} RP</div>
@@ -1583,6 +1678,17 @@ function updatePlayer(dt){
     if(w.rlStage<2&&p>.62){ w.rlStage=2; sfx.magin(); vm.kv-=1.4; }
   }
 
+  // charm pendulum
+  { const ch=m.userData.charm;
+    if(ch){
+      const cY=Math.cos(player.yaw), sY=Math.sin(player.yaw);
+      const lat=player.vel.x*cY-player.vel.z*sY, fw=-player.vel.x*sY-player.vel.z*cY;
+      const tz=clamp(-lat*.05-vm.swayX*5,-.9,.9)+Math.sin(bobT*.7)*.03*Math.min(1,moving/6);
+      const tx=clamp(fw*.04+vm.kz*6,-.8,.8);
+      ch.v+=((tz-ch.a)*70-ch.v*4)*dt; ch.a+=ch.v*dt;
+      ch.bv+=((tx-ch.b)*70-ch.bv*4)*dt; ch.b+=ch.bv*dt;
+      ch.pivot.rotation.z=ch.a; ch.pivot.rotation.x=ch.b;
+    } }
   // muzzle flash + light
   const fl=m.userData.flash;
   if(w.flashT>0){
@@ -1653,6 +1759,7 @@ function loop(){
 // boot into the lobby
 applyLoadout();
 setWorld(true);
+checkRewards();
 refreshLobby(); updateQueueUI();
 loop();
 </script>
