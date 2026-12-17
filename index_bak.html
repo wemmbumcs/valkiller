@@ -813,9 +813,10 @@ const ICON_SHAPES={
   revolver:[[46,20,44,6,'#8d94a8'],[34,18,16,13,'#c0c6d8'],[24,20,14,10,'#2b2f3f'],[22,30,12,18,'#b5703a']],
   knife:[[10,30,24,9,'#2b2f3f'],[32,27,6,15,'#ffc83a']],
 };
+const ICON_BLADE={knife_lava:'#ff7a2a'};
 function icon(id,w=80){
   const sh=(ICON_SHAPES[id]||[]).map(s=>`<rect x="${s[0]}" y="${s[1]}" width="${s[2]}" height="${s[3]}" rx="2" fill="${s[4]}" stroke="#0e1024" stroke-width="1.5"/>`).join('');
-  const extra=id==='knife'?'<polygon points="38,28 94,16 88,30 38,42" fill="#e6ecf8" stroke="#0e1024" stroke-width="1.5"/>':'';
+  const extra=id.startsWith('knife')?'<polygon points="38,28 94,16 88,30 38,42" fill="'+(ICON_BLADE[id]||'#e6ecf8')+'" stroke="#0e1024" stroke-width="1.5"/>':'';
   return `<svg viewBox="0 0 100 52" width="${w}" height="${Math.round(w*.52)}">${sh}${extra}</svg>`;
 }
 
@@ -826,7 +827,27 @@ const SKINS={
   gold_sniper:{name:'Golden Key Sniper',weapon:'sniper',price:1000,icon:'sniper_gold',pal:{gold:true}},
   wood_rifle:{name:'Classic Wood Rifle',weapon:'ar',price:900,icon:'ar_ak',pal:{ak:true}},
   arch_sniper:{name:'Arch Sniper',weapon:'sniper',reward:'legend',icon:'sniper_arch',pal:{arch:true}},
+  burst_frost:{name:'Frost Burst',weapon:'burst',price:700,icon:'sk_burst_frost',base:'burst',imap:{'#4a5a32':'#6fb8ff','#c8d65a':'#eaf7ff'},pal:{map:{0x4a5a32:0x6fb8ff,0xc8d65a:0xeaf7ff}}},
+  uzi_neon:{name:'Neon Uzi',weapon:'uzi',price:600,icon:'sk_uzi_neon',base:'uzi',imap:{'#2b2f3f':'#ff3fa0','#ffc83a':'#2fe6ff'},pal:{map:{0xff9a1f:0xff3fa0,0x2fd3c4:0x2fe6ff,0x23263a:0x2a1740},glow:[0x2fe6ff]}},
+  shotgun_dragon:{name:'Dragon Shotgun',weapon:'shotgun',price:800,icon:'sk_shotgun_dragon',base:'shotgun',imap:{'#b5703a':'#8a1c1c','#2b2f3f':'#3a0f0f'},pal:{map:{0xb5703a:0x8a1c1c,0xffc93c:0xff7a1a,0x23263a:0x1a0f0f},glow:[0xff7a1a]}},
+  shorty_candy:{name:'Candy Shorty',weapon:'shorty',price:500,icon:'sk_shorty_candy',base:'shorty',imap:{'#b5703a':'#ff7ac8','#2b2f3f':'#7a4ad0'},pal:{map:{0xb5703a:0xff7ac8,0xffc93c:0xfff0a0,0x23263a:0x7a4ad0}}},
+  handgun_royal:{name:'Royal Handgun',weapon:'handgun',price:450,icon:'sk_handgun_royal',base:'handgun',imap:{'#2b2f3f':'#4a2a8a','#3a3f55':'#ffd23f'},pal:{map:{0x23263a:0x4a2a8a,0x2fd3c4:0xffd23f},metal:{metalness:.6,roughness:.3}}},
+  revolver_chrome:{name:'Chrome Revolver',weapon:'revolver',price:650,icon:'sk_revolver_chrome',base:'revolver',imap:{'#b5703a':'#e6ecf8','#2b2f3f':'#8d94a8','#8d94a8':'#dfe6f5'},pal:{map:{0xb5703a:0xe6ecf8,0x23263a:0x9aa3b8,0x8d94a8:0xdfe6f5,0xc0c6d8:0xf4f7ff},metal:{metalness:.95,roughness:.12}}},
+  knife_lava:{name:'Lava Knife',weapon:'knife',price:400,icon:'knife_lava',base:'knife',imap:{'#2b2f3f':'#2a1208','#ffc83a':'#ffe14a'},pal:{map:{0xe6ecf8:0xff7a2a,0x23263a:0x2a1208,0xffc93c:0xffe14a},glow:[0xff7a2a]}},
 };
+Object.values(SKINS).forEach(k=>{ if(k.imap) ICON_SHAPES[k.icon]=ICON_SHAPES[k.base].map(sh=>[sh[0],sh[1],sh[2],sh[3],k.imap[sh[4]]||sh[4]]); });
+function applyPal(model,pal){
+  if(!pal||!pal.map) return;
+  model.traverse(o=>{
+    if(!o.isMesh||o.material===_outlineMat||!o.material.color) return;
+    const hex=o.material.color.getHex();
+    if(pal.map[hex]!==undefined){
+      const nh=pal.map[hex]; o.material.color.setHex(nh);
+      if(pal.glow&&pal.glow.includes(nh)&&o.material.emissive){ o.material.emissive.setHex(nh); o.material.emissiveIntensity=.8; }
+    }
+    if(pal.metal&&o.material.isMeshStandardMaterial){ o.material.metalness=pal.metal.metalness; o.material.roughness=pal.metal.roughness; }
+  });
+}
 function equippedSkin(wid){ const sid=profile.skins&&profile.skins[wid]; return sid&&profile.ownedSkins.includes(sid)?SKINS[sid]:null; }
 const skinIcon=id=>{ const k=equippedSkin(id); return k?k.icon:id; };
 
@@ -867,7 +888,7 @@ function applyLoadout(){
   WEAPONS=profile.loadout.map(id=>{
     const d=DEFS[id]; const w=Object.assign({id,aimPos:[0,-.16,-.38]},d);
     w.ammo=w.mag||0; w.cool=0; w.flashT=0; w.burstLeft=0; w.rlStage=0;
-    w.model=d.build(equippedSkin(id)?equippedSkin(id).pal:null); attachCharm(w.model); w.model.visible=false; camera.add(w.model); return w;
+    { const pal=equippedSkin(id)?equippedSkin(id).pal:null; w.model=d.build(pal); applyPal(w.model,pal); } attachCharm(w.model); w.model.visible=false; camera.add(w.model); return w;
   });
   cur=0;
 }
